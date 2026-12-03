@@ -1,0 +1,94 @@
+# SRU Event Attendance & Management Platform — automatic release (v5.4; scripts in tools/release since v5.5)
+# On every push to main that changes the platform:
+#   1) new version number (5.3 → 5.4 … 5.9 → 6.0) on every page + CHANGELOG entry
+#   2) upload apps-script/ to Apps Script and update BOTH deployments (links and QR codes unchanged)
+#   3) live check: the visitors' link must answer with the new version — this also adds a row to the
+#      «Releases» tab of the platform's Google Sheet
+#   4) commit the new version back to main (GitHub Pages then serves the pages with the new number)
+# Run it by hand from Actions ▸ «Release to Apps Script» ▸ Run workflow.
+name: Release to Apps Script
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps-script/**'
+      - '*.html'
+      - 'assets/**'
+      - '.github/workflows/deploy.yml'
+      - 'tools/**'
+  workflow_dispatch:
+    inputs:
+      note:
+        description: 'Release note (optional)'
+        required: false
+      version:
+        description: 'Force a version, e.g. 6.0 (optional — leave empty for the next number)'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apps-script-release
+  cancel-in-progress: false
+
+env:
+  PUBLIC_DEPLOYMENT_ID: AKfycbwA4OA3paT4lDZ3T953kYuUyOCwwtU7ZZJDSMTcKztg19rfFtJNKmONZfxgFMvVpYCr   # A · visitors (Anyone)
+  SECURE_DEPLOYMENT_ID: AKfycbz60Cf78S2Sr-kqqNytnZ51T4d-KA9jOjfLi05juL3gkk7K8-LDdbdSPSWmpkz78Y5x   # B · admin (SRU only)
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    if: ${{ github.actor != 'github-actions[bot]' && !contains(github.event.head_commit.message, '[skip release]') }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: New version number
+        id: bump
+        env:
+          RELEASE_SHA: ${{ github.sha }}
+          RELEASE_NOTE: ${{ github.event.inputs.note || github.event.head_commit.message }}
+          FORCE_VERSION: ${{ github.event.inputs.version }}
+        run: node tools/release/bump-version.js .
+
+      - name: Check script syntax
+        run: |
+          for f in apps-script/*.gs; do
+            node -e "new Function(require('fs').readFileSync('$f','utf8'))" || { echo "::error file=$f::syntax error"; exit 1; }
+          done
+          node -e "JSON.parse(require('fs').readFileSync('apps-script/appsscript.json','utf8'))"
+
+      - name: Deploy to Apps Script (both deployments)
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.SCRIPT_ID }}
+          VERSION: ${{ steps.bump.outputs.version }}
+          RELEASE_SHA: ${{ github.sha }}
+        run: node tools/release/deploy-apps-script.js .
+
+      - name: Live check + Google Sheet release row
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: node tools/release/verify-live.js
+
+      - name: Commit the new version to main
+        env:
+          VERSION: ${{ steps.bump.outputs.version }}
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "release: v${VERSION} [skip release]"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push origin HEAD:main && break
+            sleep 5
+          done
+          echo "- Version commit pushed: v${VERSION}" >> "$GITHUB_STEP_SUMMARY"

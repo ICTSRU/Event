@@ -5,7 +5,7 @@
  * 2. Leave it empty to run in DEMO mode (data kept in this browser only).
  */
 window.EA_CONFIG = {
-  VERSION: '5.3',
+  VERSION: '5.4',
   API_URL: 'https://script.google.com/macros/s/AKfycbwA4OA3paT4lDZ3T953kYuUyOCwwtU7ZZJDSMTcKztg19rfFtJNKmONZfxgFMvVpYCr/exec',
   CHECKIN_PAGE: 'checkin.html', // relative to index.html; change only if you rename the file
   ITOC_URL: 'https://ictsru.github.io/ITOC/#forms'

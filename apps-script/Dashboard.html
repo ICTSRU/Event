@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>لوحة مؤشرات الفعاليات والحضور | Events Dashboard — v5.3</title>
+<title>لوحة مؤشرات الفعاليات والحضور | Events Dashboard — v5.4</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <?!= include('Styles') ?>
@@ -89,7 +89,7 @@
     <div class="actions" style="align-items:center">
       <span id="authBox" class="actions no-print" style="align-items:center"></span>
       <label class="switch no-print"><input type="checkbox" id="auto"> تحديث تلقائي كل دقيقة</label>
-      <span class="ver en">v5.3</span>
+      <span class="ver en">v5.4</span>
       <button class="btn secondary sm" id="btnRefresh"><i data-lucide="refresh-cw"></i> تحديث</button>
       <button class="btn secondary sm" id="btnCsv"><i data-lucide="file-spreadsheet"></i> Excel</button>
       <button class="btn secondary sm" id="btnPrint"><i data-lucide="printer"></i> طباعة / PDF</button>
@@ -236,7 +236,7 @@
 
 <footer class="sru-footer sru-tech-bg-dark"><div class="in">
   <div class="sru-support"><b>For Support:</b> Dial <span class="star">*</span> <span class="or">or</span> Send email to: <a href="mailto:servicedesk@sr.edu.sa">servicedesk@sr.edu.sa</a></div>
-  <span class="sru-foot-ver">لوحة مؤشرات الفعاليات والحضور <span class="v">v5.3</span></span>
+  <span class="sru-foot-ver">لوحة مؤشرات الفعاليات والحضور <span class="v">v5.4</span></span>
   <a class="sru-itoc" id="itocLink" href="https://ictsru.github.io/ITOC/#forms" target="_blank" rel="noopener"><img data-logo="itoc" alt="ITOC — IT Operations Center"></a>
 </div></footer>
 
@@ -284,7 +284,7 @@
       render();
     } catch (e) {
       $('err').innerHTML = '<div class="alert err">' + esc(e.message) +
-        (/Unknown action/i.test(e.message) ? ' — حدّث Code.gs إلى v5.3 وانشر نسخة جديدة (New version).' : '') + '</div>';
+        (/Unknown action/i.test(e.message) ? ' — حدّث Code.gs إلى v5.4 وانشر نسخة جديدة (New version).' : '') + '</div>';
     }
     b.disabled = false;
   }
@@ -488,7 +488,7 @@
       : '<tr><td colspan="5" class="empty-chart">لا يوجد حضور متكرر بعد</td></tr>';
 
     const [f, t] = range();
-    $('printRange').textContent = (f ? 'من ' + f.toLocaleDateString('en-CA') : 'كل الفترات') + (t ? ' إلى ' + t.toLocaleDateString('en-CA') : '') + ' · v5.3';
+    $('printRange').textContent = (f ? 'من ' + f.toLocaleDateString('en-CA') : 'كل الفترات') + (t ? ' إلى ' + t.toLocaleDateString('en-CA') : '') + ' · v5.4';
     icons();
   }
 

@@ -1,6 +1,6 @@
 # Changelog — SRU Event Attendance & Management Platform
 
-## Unreleased
+## v5.4 — 2026-12-03 (commit 3a22d84)
 - **Automatic release from GitHub** (`.github/workflows/deploy.yml`): every push to `main` that changes the platform raises the version number (one digit after the point: 5.9 → 6.0), updates the version shown on every page and in this file, uploads `apps-script/` to Apps Script and updates both deployments (visitors = Anyone, admin = SRU only — links and QR codes unchanged), checks the live link, then commits the new version back to `main`.
 - **Google Sheet «Releases» tab**: one row per deployed version (time, version, commit, note), written by the web app on the first call of a new version.
 - **E-mail header redesigned**: platform name, divider, then the event title on its own full-width row (Outlook used to wrap long titles around the logo block); title size adapts to its length; location, date · time and sponsor in an aligned details box.

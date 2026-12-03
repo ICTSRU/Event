@@ -1,5 +1,56 @@
 # Changelog — SRU Event Attendance & Management Platform
 
+## Unreleased
+- **Automatic release from GitHub** (`.github/workflows/deploy.yml`): every push to `main` that changes the platform raises the version number (one digit after the point: 5.9 → 6.0), updates the version shown on every page and in this file, uploads `apps-script/` to Apps Script and updates both deployments (visitors = Anyone, admin = SRU only — links and QR codes unchanged), checks the live link, then commits the new version back to `main`.
+- **Google Sheet «Releases» tab**: one row per deployed version (time, version, commit, note), written by the web app on the first call of a new version.
+- **E-mail header redesigned**: platform name, divider, then the event title on its own full-width row (Outlook used to wrap long titles around the logo block); title size adapts to its length; location, date · time and sponsor in an aligned details box.
+- Version numbers never repeat: the release continues from the highest of `Code.gs` and the CHANGELOG headings, and fixes any stale version label.
+- New public action `?action=version` (returns the running version; used by the live check).
+- Secrets used: `CLASPRC_JSON`, `SCRIPT_ID`. The two deployment IDs are set in the workflow file (`DEPLOYMENT_ID` is not needed).
+
+## v5.3 — 2026-11-04
+- **Event PDF report (تقرير PDF)** — new tab on each event page (design approved from the v5.3 preview):
+  - Contents: event details (organizer, sponsor, place, status, QR mode) and **attendance summary** (6 KPIs: attendees, SRU / external, evaluation responses and rate, average satisfaction, share satisfied), check-ins per 10 minutes, agenda; **evaluation** (average, 1–5 distribution, suggestions without names); **attendance list** (name, e-mail, check-in time, thank-you e-mail) with an option to hide attendee e-mails for external recipients.
+  - **Preview** (on screen) and **Download PDF** (`Event_Report_<EventID>.pdf`).
+  - **Send by e-mail:** type one or more addresses (Enter / comma; up to 20), quick picks for the sponsor's and your own address, editable subject and message, «send a copy to me first». Sent from itoc@sr.edu.sa with the PDF attached, one message per recipient, logged in `MailLog`.
+  - Viewers can preview / download; sending needs organizer or admin (checked on the server).
+- New file **`Report.gs`** (report data, table-based HTML → PDF via Google's converter, sending). `sendMail_` now passes attachments.
+
+## v5.2 — 2026-10-24
+- **Applied SRU Brand Kit v1.0** (https://ictsru.github.io/brand/) to every page:
+  - White brand bar with the kit's official SRU and ICTD logos at 40 px (32 px on phones).
+  - **SRU Tech Background · Network** (animated network over purple→blue) on the header bands: admin console and dashboard top bar, check-in and evaluation event header, and a new platform band on the sign-in page. App mark at 60 px in the header band.
+  - Kit footer on every page (`.sru-tech-bg-dark`): «For Support: Dial * or Send email to servicedesk@sr.edu.sa», ITOC badge, platform name and version.
+  - Pages link the kit files (`sru-shell.css`, `sru-tech-bg.css`) so future kit updates apply automatically, and carry an embedded copy of kit v1.0 as a fallback if the kit site is unreachable.
+  - Motion stops for "reduce motion"; backgrounds are removed when printing (kit behaviour).
+- E-mails: kit logos (SRU, ICTD, ITOC); the header stays solid purple as the kit advises for mail clients.
+- No server logic or sheet change.
+
+## v5.1 — 2026-10-24
+- Fix: e-mails sent from itoc@sr.edu.sa showed «�����» in place of the icons (📍 🤝 🗓️ 🕘 🌟). Gmail's sending service (used for the ITOC address since v5.0) corrupts characters outside the Basic Multilingual Plane. `sendMail_` now sends them as HTML entities in the message body and removes them from the subject and plain-text part. Arabic and English text were not affected.
+
+## v5.0 — 2026-10-24
+- **All e-mails are sent from itoc@sr.edu.sa** (thank-you, bulk, evaluation and test copies, access notices). New `MAIL_FROM` setting in `Code.gs`; sender name «ITOC · منصة حضور وإدارة الفعاليات».
+  - Uses Gmail's "Send mail as": `itoc@sr.edu.sa` must be a verified send-as address of the account that deploys the web app.
+  - Until that is set up, mail still goes out from the deploying account with **Reply-To: itoc@sr.edu.sa** — nothing stops working.
+  - `checkMailSender()` (run from the editor) shows whether the alias is ready; `setup()` runs it too. The «مراسلة الحضور» tab shows the current sender status.
+- Manifest: adds the Gmail scope (`https://mail.google.com/`) — one-time re-authorization required.
+- All mail calls go through one helper (`sendMail_`), so the sender can be changed in one place.
+
+## v4.9 — 2026-10-19
+- **Dashboard: organizer filter (الجهة المنظمة)** next to period / status / event. The list shows only organizers that have events in the chosen period and status, in the official department order, with event counts; non-SRU organizers are grouped under «جهات أخرى». All KPIs, charts, tables and exports follow the filter.
+- **New section «ملخص حسب الجهة المنظمة»**: per organizer — events, attendees (with bar), average attendance per event, evaluation responses, response rate, average satisfaction (1–5) and share satisfied (4–5); sorted by attendees. Own **Excel** button (`Events_by_Organizer_YYYY-MM-DD.csv`) for periodic reports. Included in print / PDF.
+- Events summary table and its Excel export gain an Organizer column.
+- The official department list now lives in `Client.html` and is shared by the admin console and the dashboard; the old name «الإدارة التنفيذية للاتصال وتقنية المعلومات» is counted under the current name.
+- No server or sheet change.
+
+## v4.8 — 2026-10-19
+- **Organizer (الجهة المنظمة) is now a dropdown** of the official SRU departments (sru-departments, October 2026 — 54 names in 8 groups, from the President's Office down; «سند» indented under مكتب القبول). Names are used verbatim.
+  - New events default to «الإدارة التنفيذية للاتصالات وتقنية المعلومات».
+  - «جهة أخرى…» at the end opens a text box for organizers outside the university or not on the list.
+  - Editing older events: the old name «الإدارة التنفيذية للاتصال وتقنية المعلومات» is mapped to the current name; any other free-text organizer opens as «جهة أخرى» with its text kept.
+- No server or sheet change (the organizer is still stored as text in column F).
+
 ## v4.7 — 2026-10-19
 - **Event sponsor (راعي الفعالية)** — two optional fields in the new/edit event form: sponsor name and sponsor e-mail (format checked in the form and on the server).
   - Sponsor name appears on: the event page in the admin console (with the e-mail as a mailto link), the check-in page header («برعاية: …»), the thank-you / bulk / evaluation e-mails, and the printed QR poster.

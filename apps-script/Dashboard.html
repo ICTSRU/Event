@@ -8,7 +8,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <?!= include('Styles') ?>
 <style>
-  :root{ --c1:#7446b3; --c2:#1ba5d6; --grid:rgba(80,30,140,.10); }
+  :root{ --c1:#7446b3; --c2:#1ba5d6; --c3:#3a1464; --grid:rgba(80,30,140,.10); }
+  /* clickable KPI cards + drill-down (v5.5) */
+  button.kpi{font:inherit;text-align:start;width:100%;cursor:pointer;color:inherit;transition:box-shadow .15s,transform .15s}
+  button.kpi:hover,button.kpi:focus-visible{box-shadow:0 4px 14px rgba(80,30,140,.16);transform:translateY(-1px);outline:none}
+  button.kpi .more{font-size:11.5px;color:var(--purple);margin-top:6px;opacity:.8}
+  .split div[data-aud],.legend [data-aud]{cursor:pointer}
+  .dd-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .dd-wrap{max-height:62vh;overflow:auto;border:1px solid var(--border);border-radius:var(--radius)}
+  .dd-wrap table{margin:0}.dd-wrap th{position:sticky;top:0;z-index:1}
   .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
   .filters .fld{display:flex;flex-direction:column;gap:3px;min-width:150px}
   .filters label{font-size:12.5px;font-weight:600;color:var(--muted)}
@@ -194,8 +202,8 @@
       <div id="chDay"></div>
     </section>
     <section class="card">
-      <h2><i data-lucide="users"></i> فئة الحضور <span class="en muted small">Internal vs external</span></h2>
-      <div class="sub">حسب نطاق البريد: منسوبو الجامعة (<span class="en">sr.edu.sa</span>) مقابل الزوار</div>
+      <h2><i data-lucide="users"></i> فئة الحضور <span class="en muted small">Staff · Students · Visitors</span></h2>
+      <div class="sub">حسب نطاق البريد: منسوبو الجامعة (<span class="en">sr.edu.sa</span>) وطلاب الجامعة (<span class="en">srcolleges.org</span>) من داخل الجامعة، والباقي زوار — اضغط أي فئة لعرض أسمائها</div>
       <div id="chSplit"></div>
       <h3 style="margin-top:22px">أكثر النطاقات <span class="en muted small">Top e-mail domains</span></h3>
       <div id="chDomain"></div>
@@ -254,7 +262,8 @@
   const nf = n => Number(n || 0).toLocaleString('en-US');
   const DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-  const INTERNAL = /@(.+\.)?sr\.edu\.sa$/i;
+  const AUD = window.SRU_AUDIENCE, AUD_L = window.SRU_AUDIENCE_LABEL;   // v5.5: staff / student / external
+  let LAST = null;   // current filtered data for the drill-down windows
 
   let DATA = { events: [], attendance: [], feedback: [] };
   let timer = null;
@@ -399,15 +408,17 @@
     const open = evs.filter(e => e.status === 'Open').length;
     const avg = evs.length ? (att.length / evs.length) : 0;
 
+    LAST = { evs, att, fb, people, byEv, fbEv };
+    const inUni = att.filter(a => AUD(a.m) !== 'external').length;
     $('kpis').innerHTML =
-      kpi(nf(evs.length), 'الفعاليات · Events', open + ' مفتوحة للتسجيل') +
-      kpi(nf(att.length), 'إجمالي الحضور · Check-ins', '') +
-      kpi(nf(uniq), 'حضور فريد · Unique people', 'حسب البريد الإلكتروني') +
-      kpi(avg.toFixed(1), 'متوسط الحضور لكل فعالية', 'Avg per event') +
-      kpi(uniq ? Math.round(repeat.length / uniq * 100) + '%' : '—', 'نسبة الحضور المتكرر', nf(repeat.length) + ' حضروا أكثر من فعالية') +
-      kpi(att.length ? Math.round(sent / att.length * 100) + '%' : '—', 'رسائل الشكر المرسلة', nf(sent) + ' من ' + nf(att.length)) +
-      kpi(fb.length ? fbAvg.toFixed(2) + ' / 5' : '—', 'متوسط الرضا · Satisfaction', fb.length ? Math.round(fb.filter(f => f.r >= 4).length / fb.length * 100) + '% راضون أو راضون جدًا' : 'لا توجد تقييمات بعد') +
-      kpi(att.length ? Math.round(fb.length / att.length * 100) + '%' : '—', 'نسبة الاستجابة للتقييم', nf(fb.length) + ' رد من ' + nf(att.length));
+      kpi(nf(evs.length), 'الفعاليات · Events', open + ' مفتوحة للتسجيل', 'events') +
+      kpi(nf(att.length), 'إجمالي الحضور · Check-ins', 'من داخل الجامعة ' + nf(inUni) + ' · زوار ' + nf(att.length - inUni), 'checkins') +
+      kpi(nf(uniq), 'حضور فريد · Unique people', 'حسب البريد الإلكتروني', 'unique') +
+      kpi(avg.toFixed(1), 'متوسط الحضور لكل فعالية', 'Avg per event', 'avg') +
+      kpi(uniq ? Math.round(repeat.length / uniq * 100) + '%' : '—', 'نسبة الحضور المتكرر', nf(repeat.length) + ' حضروا أكثر من فعالية', 'repeat') +
+      kpi(att.length ? Math.round(sent / att.length * 100) + '%' : '—', 'رسائل الشكر المرسلة', nf(sent) + ' من ' + nf(att.length), 'thanks') +
+      kpi(fb.length ? fbAvg.toFixed(2) + ' / 5' : '—', 'متوسط الرضا · Satisfaction', fb.length ? Math.round(fb.filter(f => f.r >= 4).length / fb.length * 100) + '% راضون أو راضون جدًا' : 'لا توجد تقييمات بعد', 'satisfaction') +
+      kpi(att.length ? Math.round(fb.length / att.length * 100) + '%' : '—', 'نسبة الاستجابة للتقييم', nf(fb.length) + ' رد من ' + nf(att.length), 'response');
 
     // rating distribution 5 → 1
     const RL = ['', 'غير راضٍ إطلاقًا', 'غير راضٍ', 'محايد', 'راضٍ', 'راضٍ جدًا'];
@@ -458,14 +469,17 @@
     att.forEach(a => { const d = new Date(String(a.t).slice(0, 19)); if (!isNaN(d)) dCount[d.getDay()]++; });
     $('chDay').innerHTML = columns(dCount.map((v, i) => ({ l: DAYS[i].replace('ال', ''), v, tip: DAYS[i] })));
 
-    // internal vs external
-    const inN = att.filter(a => INTERNAL.test(a.m)).length, exN = att.length - inN;
+    // staff / students / visitors (v5.5)
+    const audN = { staff: 0, student: 0, external: 0 }; att.forEach(a => audN[AUD(a.m)]++);
+    const AUD_C = { staff: 'var(--c1)', student: 'var(--c3)', external: 'var(--c2)' };
+    const AUD_EN = { staff: 'Staff', student: 'Students', external: 'Visitors' };
     $('chSplit').innerHTML = att.length ?
-      '<div class="split" role="img" aria-label="Internal ' + inN + ', external ' + exN + '">' +
-      (inN ? '<div style="flex:' + inN + ';background:var(--c1)" data-tip="منسوبو الجامعة: ' + nf(inN) + '">' + pct(inN, att.length) + '</div>' : '') +
-      (exN ? '<div style="flex:' + exN + ';background:var(--c2)" data-tip="زوار من خارج الجامعة: ' + nf(exN) + '">' + pct(exN, att.length) + '</div>' : '') +
-      '</div><div class="legend"><span><i style="background:var(--c1)"></i>منسوبو الجامعة · Internal — ' + nf(inN) + '</span>' +
-      '<span><i style="background:var(--c2)"></i>زوار · External — ' + nf(exN) + '</span></div>' : empty();
+      '<div class="split" role="img" aria-label="Staff ' + audN.staff + ', students ' + audN.student + ', visitors ' + audN.external + '">' +
+      ['staff', 'student', 'external'].filter(k => audN[k]).map(k =>
+        '<div data-aud="' + k + '" style="flex:' + audN[k] + ';background:' + AUD_C[k] + '" data-tip="' + AUD_L[k] + ': ' + nf(audN[k]) + '">' + pct(audN[k], att.length) + '</div>').join('') +
+      '</div><div class="legend">' + ['staff', 'student', 'external'].map(k =>
+        '<span data-aud="' + k + '" role="button" tabindex="0"><i style="background:' + AUD_C[k] + '"></i>' + AUD_L[k] + ' · ' + AUD_EN[k] + ' — ' + nf(audN[k]) + '</span>').join('') +
+      '</div><div class="small muted" style="margin-top:6px">من داخل الجامعة: <b>' + nf(audN.staff + audN.student) + '</b> (' + pct(audN.staff + audN.student, att.length) + ')</div>' : empty();
 
     const dom = {}; att.forEach(a => { const d = (a.m.split('@')[1] || '—'); dom[d] = (dom[d] || 0) + 1; });
     const dTop = Object.entries(dom).sort((a, b) => b[1] - a[1]).slice(0, 5), maxD = Math.max(1, ...dTop.map(x => x[1]));
@@ -523,7 +537,62 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
-  function kpi(v, l, d) { return '<div class="kpi"><div class="v"><span dir="ltr">' + esc(v) + '</span></div><div class="l">' + esc(l) + '</div>' + (d ? '<div class="d">' + esc(d) + '</div>' : '') + '</div>'; }
+  function kpi(v, l, d, key) {
+    return '<button type="button" class="kpi" data-drill="' + key + '" title="عرض التفاصيل"><div class="v"><span dir="ltr">' + esc(v) + '</span></div><div class="l">' + esc(l) + '</div>' +
+      (d ? '<div class="d">' + esc(d) + '</div>' : '') + '<div class="more no-print">عرض التفاصيل ‹</div></button>';
+  }
+
+  /* ---------- drill-down windows (v5.5): every KPI card and audience slice opens its rows ---------- */
+  const tm = s => String(s || '').replace('T', ' ').slice(0, 16);
+  function drill(key) {
+    if (!LAST) return;
+    const { evs, att, fb, people, byEv, fbEv } = LAST;
+    const evMap = {}; evs.forEach(e => evMap[e.id] = e);
+    const evName = id => (evMap[id] || {}).name || id;
+    const audAr = m => AUD_L[AUD(m)];
+    const rated = id => fbEv[id] ? (fbEv[id].s / fbEv[id].n).toFixed(2) : '—';
+    const evRows = list => list.map(e => [e.name, fmtDate(e.start), orgOf(e), e.status === 'Open' ? 'مفتوحة' : 'مغلقة', byEv[e.id] || 0, (fbEv[e.id] || {}).n || 0, rated(e.id)]);
+    const EV_H = ['الفعالية', 'التاريخ', 'الجهة المنظمة', 'الحالة', 'الحضور', 'التقييمات', 'متوسط الرضا'];
+    let title, head, rows, note = '';
+    switch (key) {
+      case 'events': title = 'الفعاليات · Events'; head = EV_H; rows = evRows(evs.slice().sort((a, b) => String(b.start).localeCompare(String(a.start)))); break;
+      case 'avg': title = 'الحضور لكل فعالية · Attendance per event'; head = EV_H; rows = evRows(evs.slice().sort((a, b) => (byEv[b.id] || 0) - (byEv[a.id] || 0))); break;
+      case 'checkins': title = 'إجمالي الحضور · All check-ins'; head = ['الاسم', 'البريد الإلكتروني', 'الفئة', 'الفعالية', 'وقت التسجيل'];
+        rows = att.slice().sort((a, b) => String(b.t).localeCompare(String(a.t))).map(a => [a.n, a.m, audAr(a.m), evName(a.e), tm(a.t)]); break;
+      case 'unique': title = 'حضور فريد · Unique people'; head = ['الاسم', 'البريد الإلكتروني', 'الفئة', 'عدد الفعاليات', 'آخر حضور'];
+        rows = Object.values(people).sort((a, b) => b.ev.size - a.ev.size || String(b.last).localeCompare(String(a.last))).map(p => [p.n, p.m, audAr(p.m), p.ev.size, tm(p.last)]); break;
+      case 'repeat': title = 'الحضور المتكرر · Attended more than one event'; head = ['الاسم', 'البريد الإلكتروني', 'الفئة', 'عدد الفعاليات', 'الفعاليات'];
+        rows = Object.values(people).filter(p => p.ev.size > 1).sort((a, b) => b.ev.size - a.ev.size).map(p => [p.n, p.m, audAr(p.m), p.ev.size, [...p.ev].map(evName).join(' · ')]); break;
+      case 'thanks': title = 'رسائل الشكر · Thank-you e-mails'; head = ['الحالة', 'الاسم', 'البريد الإلكتروني', 'الفعالية', 'وقت التسجيل'];
+        rows = att.slice().sort((a, b) => (a.s === 'Yes') - (b.s === 'Yes') || String(b.t).localeCompare(String(a.t))).map(a => [a.s === 'Yes' ? '✓ أُرسلت' : '✗ لم تُرسل', a.n, a.m, evName(a.e), tm(a.t)]);
+        note = 'الرسائل غير المرسلة في الأعلى.'; break;
+      case 'satisfaction': title = 'التقييمات · Ratings'; head = ['التقييم', 'الفعالية', 'الاسم', 'المقترح', 'التاريخ'];
+        rows = fb.slice().sort((a, b) => a.r - b.r || String(b.t).localeCompare(String(a.t))).map(f => [f.r + ' / 5', evName(f.e), f.n, f.c || '', tm(f.t)]);
+        note = 'الأقل رضا في الأعلى.'; break;
+      case 'response': title = 'الاستجابة للتقييم حسب الفعالية · Response rate'; head = ['الفعالية', 'التاريخ', 'الحضور', 'الردود', 'نسبة الاستجابة', 'متوسط الرضا'];
+        rows = evs.filter(e => byEv[e.id]).sort((a, b) => ((fbEv[b.id] || {}).n || 0) / byEv[b.id] - ((fbEv[a.id] || {}).n || 0) / byEv[a.id])
+          .map(e => [e.name, fmtDate(e.start), byEv[e.id], (fbEv[e.id] || {}).n || 0, Math.round(((fbEv[e.id] || {}).n || 0) / byEv[e.id] * 100) + '%', rated(e.id)]); break;
+      default:
+        if (AUD_L[key]) { title = AUD_L[key]; head = ['الاسم', 'البريد الإلكتروني', 'عدد الفعاليات', 'آخر حضور'];
+          rows = Object.values(people).filter(p => AUD(p.m) === key).sort((a, b) => b.ev.size - a.ev.size).map(p => [p.n, p.m, p.ev.size, tm(p.last)]);
+          note = 'أشخاص فريدون حسب البريد الإلكتروني.'; break; }
+        return;
+    }
+    const MAX = 500, shown = rows.slice(0, MAX);
+    const isMail = h => h === 'البريد الإلكتروني';
+    EA.modal(esc(title),
+      '<div class="dd-top"><div class="small muted"><b>' + nf(rows.length) + '</b> سجل ضمن الفلاتر الحالية' + (rows.length > MAX ? ' — يُعرض أول ' + MAX + '، والكل في ملف Excel' : '') + (note ? ' · ' + note : '') + '</div>' +
+      '<button type="button" class="btn secondary sm" id="ddCsv"><i data-lucide="file-spreadsheet"></i> Excel</button></div>' +
+      (rows.length ? '<div class="dd-wrap"><table><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+        shown.map(r => '<tr>' + r.map((v, i) => '<td' + (isMail(head[i]) ? ' dir="ltr" style="text-align:right;unicode-bidi:plaintext"' : '') + '>' + esc(v) + '</td>').join('') + '</tr>').join('') +
+        '</tbody></table></div>' : empty()));
+    const b = document.getElementById('ddCsv');
+    if (b) b.onclick = () => download([head].concat(rows), 'Dashboard_' + key + '_');
+    icons();
+  }
+  $('kpis').addEventListener('click', ev => { const b = ev.target.closest('[data-drill]'); if (b) drill(b.dataset.drill); });
+  $('chSplit').addEventListener('click', ev => { const s = ev.target.closest('[data-aud]'); if (s) drill(s.dataset.aud); });
+  $('chSplit').addEventListener('keydown', ev => { const s = ev.target.closest('[data-aud]'); if (s && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); drill(s.dataset.aud); } });
   function pct(a, b) { return Math.round(a / b * 100) + '%'; }
   function empty() { return '<div class="empty-chart">لا توجد بيانات للفترة المحددة · No data</div>'; }
   function fmtDate(s) {

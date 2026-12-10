@@ -25,7 +25,10 @@ function rptTime_(ts) { const m = /T?(\d{2}):(\d{2})/.exec(String(ts).replace(' 
 function reportHtml_(d, opt) {
   opt = opt || {};
   const ev = d.ev, p = d.pub, att = d.att, fb = d.fb;
-  const N = att.length, internal = att.filter(function (a) { return /@sr\.edu\.sa$/.test(a.m); }).length;
+  const N = att.length;
+  const staff = att.filter(function (a) { return audience_(a.m) === 'staff'; }).length;
+  const students = att.filter(function (a) { return audience_(a.m) === 'student'; }).length;
+  const internal = staff + students;   // v5.5: srcolleges.org students count as inside the university
   const R = fb.length, avg = R ? fb.reduce(function (s, f) { return s + f.r; }, 0) / R : 0;
   const dist = [0, 0, 0, 0, 0, 0]; fb.forEach(function (f) { dist[f.r]++; });
   const sat = dist[4] + dist[5];
@@ -35,7 +38,7 @@ function reportHtml_(d, opt) {
   const th = 'style="' + F + 'background:' + RPT_LIGHT + ';color:' + RPT_DARK + ';font-size:11px;font-weight:bold;padding:6px 8px;text-align:right;border:1px solid #e6dff0"';
   const td = 'style="' + F + 'font-size:11px;padding:5px 8px;text-align:right;border:1px solid #eee8f5;vertical-align:top"';
   const h2 = function (ar, en) { return '<p dir="rtl" style="' + F + 'font-size:14px;font-weight:bold;color:' + RPT_DARK + ';margin:16px 0 6px;border-bottom:2px solid ' + RPT_LIGHT + ';padding-bottom:3px">' + ar + ' <span style="font-size:10px;font-weight:normal;color:' + RPT_MUTED + '">' + en + '</span></p>'; };
-  const range = fmtArDate_(ev.StartDateTime) + (String(ev.EndDateTime || '').slice(0, 10) === String(ev.StartDateTime || '').slice(0, 10) && String(ev.EndDateTime).length >= 16 ? ' – ' + t12_(String(ev.EndDateTime).slice(11, 16)) : '');
+  const range = fmtArRange_(normDT_(ev.StartDateTime) || ev.StartDateTime, ev.EndDateTime);   // v5.5: tolerant of '9:00'
   const now = Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:mm');
 
   const header =
@@ -75,7 +78,7 @@ function reportHtml_(d, opt) {
       '<tr>' + info('التاريخ والوقت', esc_(range)) + info('نمط رمز QR', qr) + '</tr></table>' +
     h2('إجمالي الحضور والمؤشرات', 'Summary') +
     '<table width="100%" cellpadding="0" cellspacing="4" dir="rtl" style="border-collapse:separate"><tr>' +
-      kpi(N, 'إجمالي الحضور', 'Attendees') + kpi(internal, 'من منسوبي الجامعة', pct(internal, N)) + kpi(N - internal, 'من خارج الجامعة', pct(N - internal, N)) +
+      kpi(N, 'إجمالي الحضور', 'Attendees') + kpi(internal, 'من داخل الجامعة', 'منسوبون ' + staff + ' · طلاب ' + students) + kpi(N - internal, 'من خارج الجامعة', pct(N - internal, N)) +
       kpi(R, 'ردود التقييم', 'الاستجابة ' + pct(R, N)) + kpi(R ? '<span dir="ltr">' + avg.toFixed(2) + ' / 5</span>' : '—', 'متوسط الرضا', 'Satisfaction') +
       kpi(R ? pct(sat, R) : '—', 'راضون (4–5)', 'Satisfied') + '</tr></table>';
   if (N) {
@@ -123,10 +126,10 @@ function reportHtml_(d, opt) {
   if (opt.att !== false) {
     const mask = function (m) { if (!opt.mask) return m; const i = m.indexOf('@'); return i > 1 ? m.charAt(0) + '•••' + m.slice(i) : '•••' + m.slice(i); };
     h += breakBefore + header + h2('تقرير الحضور', 'Attendance list — ' + N) +
-      (N ? '<table width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="border-collapse:collapse"><tr><td ' + th + ' width="28">#</td><td ' + th + '>الاسم</td><td ' + th + '>البريد الإلكتروني</td><td ' + th + ' width="70">وقت التسجيل</td><td ' + th + ' width="55">بريد الشكر</td></tr>' +
+      (N ? '<table width="100%" cellpadding="0" cellspacing="0" dir="rtl" style="border-collapse:collapse"><tr><td ' + th + ' width="28">#</td><td ' + th + '>الاسم</td><td ' + th + '>البريد الإلكتروني</td><td ' + th + ' width="50">الفئة</td><td ' + th + ' width="70">وقت التسجيل</td><td ' + th + ' width="55">بريد الشكر</td></tr>' +
         att.map(function (a, i) {
           return '<tr><td ' + td + '>' + (i + 1) + '</td><td ' + td + '>' + esc_(a.n) + '</td><td ' + td.replace('text-align:right', 'text-align:left') + ' dir="ltr">' + esc_(mask(a.m)) + '</td>' +
-            '<td ' + td + '>' + t12_(rptTime_(a.t)) + '</td><td ' + td.replace('text-align:right', 'text-align:center') + '>' + (a.s === 'Yes' ? '✓' : '—') + '</td></tr>';
+            '<td ' + td + '>' + AUDIENCE_AR[audience_(a.m)] + '</td><td ' + td + '>' + t12_(rptTime_(a.t)) + '</td><td ' + td.replace('text-align:right', 'text-align:center') + '>' + (a.s === 'Yes' ? '✓' : '—') + '</td></tr>';
         }).join('') + '</table>' +
         '<p dir="rtl" style="' + F + 'font-size:10px;color:' + RPT_MUTED + ';margin:6px 0 0;text-align:right">إجمالي الحضور: ' + N + ' · أُرسل بريد الشكر إلى ' + att.filter(function (a) { return a.s === 'Yes'; }).length + ' مشاركًا' + (opt.mask ? ' · البريد الإلكتروني مخفي جزئيًا' : '') + '</p>'
         : '<p dir="rtl" style="' + F + 'font-size:11.5px;color:' + RPT_MUTED + ';text-align:right">لا يوجد حضور مسجّل.</p>') + footer;

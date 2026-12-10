@@ -621,10 +621,31 @@ function t12_(t) {
 }
 
 /** Start date-time plus the end time when the event ends the same day (v4.5) */
+/** Audience by e-mail domain (v5.5): 'staff' (sr.edu.sa), 'student' (srcolleges.org — SRU students), 'external' */
+function audience_(m) {
+  m = String(m || '').toLowerCase();
+  if (/@(.+\.)?sr\.edu\.sa$/.test(m)) return 'staff';
+  if (/@(.+\.)?srcolleges\.org$/.test(m)) return 'student';
+  return 'external';
+}
+const AUDIENCE_AR = { staff: 'منسوب', student: 'طالب', external: 'زائر' };
+
+/** 'YYYY-MM-DD H:MM' / 'YYYY-MM-DDTHH:MM' → 'YYYY-MM-DDTHH:MM' ('' when not a date-time) — v5.5: the sheet may drop the leading zero */
+function normDT_(v) {
+  const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{1,2}):(\d{2})/.exec(String(v || '').trim());
+  return m ? m[1] + 'T' + ('0' + m[2]).slice(-2) + ':' + m[3] : '';
+}
+/** Time range of an event on its start day: '9:00 ص – 1:00 م' */
+function timeRange_(start, end) {
+  const a = normDT_(start), b = normDT_(end);
+  if (!a) return '';
+  return t12_(a.slice(11, 16)) + (b && b.slice(0, 10) === a.slice(0, 10) ? ' – ' + t12_(b.slice(11, 16)) : '');
+}
+
 function fmtArRange_(start, end) {
   const s = fmtArDate_(start);
-  const a = String(start || ''), b = String(end || '');
-  return b && a.slice(0, 10) === b.slice(0, 10) && b.length >= 16 ? s + ' – ' + t12_(b.slice(11, 16)) : s;
+  const a = normDT_(start), b = normDT_(end);
+  return a && b && a.slice(0, 10) === b.slice(0, 10) ? s + ' – ' + t12_(b.slice(11, 16)) : s;
 }
 
 function fmtArDate_(s) {
@@ -649,39 +670,45 @@ function fmtArDate_(s) {
 function emailShell_(ev, inner, opts) {
   opts = opts || {};
   const purple = '#501e8c', ink = '#241436', muted = '#6b5a80';
-  // v5.5: header rebuilt as stacked full-width rows — Outlook let the long event title wrap around the logo block
+  // v5.5: header as stacked full-width rows (long titles no longer wrap around the logo block).
+  // Outlook-safe: every table and cell carries bgcolor (Outlook ignores CSS backgrounds on nested tables and
+  // drew white lines at the cell edges), no CSS borders or radius, table spacing reset with mso-table-*.
+  const P = purple, BOX = '#5d2d99';
+  const T = function (bg, w) { return '<table role="presentation" width="' + (w || '100%') + '" cellpadding="0" cellspacing="0" border="0" dir="rtl" bgcolor="' + bg + '" style="border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt;background:' + bg + '">'; };
+  const C = function (bg, style, attrs) { return '<td bgcolor="' + bg + '" ' + (attrs || '') + ' style="background:' + bg + ';' + (style || '') + '">'; };
   const title = String(ev.EventName || '');
   const tSize = title.length > 90 ? 18 : title.length > 55 ? 20 : 23;
   const meta = function (icon, html) {
-    return '<tr><td width="26" valign="top" style="font-size:15px;line-height:24px;padding:2px 0 2px 6px">' + icon + '</td>' +
-      '<td valign="top" dir="rtl" style="font-family:' + FONT_ + ';font-size:14.5px;line-height:24px;color:#ffffff;text-align:right;padding:2px 0">' + html + '</td></tr>';
+    return '<tr>' + C(BOX, 'font-size:15px;line-height:24px;padding:3px 0 3px 8px', 'width="26" valign="top"') + icon + '</td>' +
+      C(BOX, 'font-family:' + FONT_ + ';font-size:14.5px;line-height:24px;color:#ffffff;text-align:right;padding:3px 0', 'valign="top" dir="rtl"') + html + '</td></tr>';
   };
-  const st = String(ev.StartDateTime || ''), en = String(ev.EndDateTime || '');
-  const timeTxt = st.length >= 16 ? t12_(st.slice(11, 16)) + (en.length >= 16 && en.slice(0, 10) === st.slice(0, 10) ? ' – ' + t12_(en.slice(11, 16)) : '') : '';
+  const timeTxt = timeRange_(ev.StartDateTime, ev.EndDateTime);
+  const dateTxt = String(fmtArDate_(normDT_(ev.StartDateTime) || ev.StartDateTime)).split(' في ')[0];
   const hero =
-    '<tr><td style="background:' + purple + ';padding:18px 26px 20px;font-family:' + FONT_ + ';color:#ffffff;text-align:right" dir="rtl">' +
+    '<tr>' + C(P, 'padding:18px 26px 20px;font-family:' + FONT_ + ';color:#ffffff;text-align:right', 'dir="rtl"') +
       // row 1 — logo + platform name + message type
-      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl"><tr>' +
-        '<td width="46" valign="middle" style="padding:0 0 0 10px"><img src="cid:mark" width="36" height="36" alt="" style="display:block;border:0;width:36px;height:36px"></td>' +
-        '<td valign="middle" dir="rtl" style="font-family:' + FONT_ + ';text-align:right">' +
+      T(P) + '<tr>' +
+        C(P, 'padding:0 0 0 10px', 'width="46" valign="middle"') + '<img src="cid:mark" width="36" height="36" alt="" style="display:block;border:0;width:36px;height:36px"></td>' +
+        C(P, 'font-family:' + FONT_ + ';text-align:right', 'valign="middle" dir="rtl"') +
           '<div style="font-size:13.5px;font-weight:bold;color:#ffffff;line-height:20px">منصة تسجيل حضور وإدارة الفعاليات</div>' +
           '<div style="font-size:12px;color:#e4d9f3;line-height:18px">' + (opts.kicker || 'تسجيل الحضور · <span dir="ltr" style="white-space:nowrap">Attendance check-in</span>') + '</div>' +
         '</td></tr></table>' +
-      // row 2 — thin divider
-      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid #7a52ad;font-size:0;line-height:0;height:14px">&nbsp;</td></tr></table>' +
+      // row 2 — divider: spacer, 1px line, spacer (cells, not CSS borders)
+      T(P) + '<tr>' + C(P, 'height:12px;font-size:1px;line-height:1px', 'height="12"') + '&nbsp;</td></tr>' +
+        '<tr>' + C('#7a52ad', 'height:1px;font-size:1px;line-height:1px', 'height="1"') + '&nbsp;</td></tr>' +
+        '<tr>' + C(P, 'height:12px;font-size:1px;line-height:1px', 'height="12"') + '&nbsp;</td></tr></table>' +
       // row 3 — event title on its own full-width row, size adapted to its length
-      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" dir="rtl"><tr>' +
-        '<td dir="rtl" style="font-family:' + FONT_ + ';font-size:' + tSize + 'px;font-weight:bold;line-height:' + Math.round(tSize * 1.55) + 'px;color:#ffffff;text-align:right;padding:0 0 12px">' + esc_(title) + '</td></tr></table>' +
-      // row 4 — details, icon column aligned
+      T(P) + '<tr>' + C(P, 'font-family:' + FONT_ + ';font-size:' + tSize + 'px;font-weight:bold;line-height:' + Math.round(tSize * 1.55) + 'px;color:#ffffff;text-align:right;padding:0 0 12px', 'dir="rtl"') +
+        esc_(title) + '</td></tr></table>' +
+      // row 4 — details box
       (opts.noMeta ? '' :
-      '<table role="presentation" cellpadding="0" cellspacing="0" border="0" dir="rtl" style="background:#5d2d99;border-radius:4px;width:100%"><tr><td style="padding:8px 12px">' +
-        '<table role="presentation" cellpadding="0" cellspacing="0" border="0" dir="rtl">' +
-          meta('📍', esc_(ev.Location)) +
-          meta('🗓️', esc_(String(fmtArDate_(ev.StartDateTime)).split(' في ')[0]) + (timeTxt ? ' &nbsp;·&nbsp; ' + esc_(timeTxt) : '')) +
+      T(BOX) + '<tr>' + C(BOX, 'padding:8px 12px') +
+        T(BOX, '') + meta('📍', esc_(ev.Location)) +
+          meta('🗓️', esc_(dateTxt) + (timeTxt ? ' &nbsp;·&nbsp; ' + esc_(timeTxt) : '')) +
           (ev.Sponsor ? meta('🤝', 'برعاية: <b>' + esc_(ev.Sponsor) + '</b>') : '') +
         '</table></td></tr></table>') +
     '</td></tr>' +
-    '<tr><td style="background:#0a6eaa;height:6px;line-height:6px;font-size:0">&nbsp;</td></tr>';
+    '<tr><td bgcolor="#0a6eaa" height="6" style="background:#0a6eaa;height:6px;line-height:6px;font-size:1px">&nbsp;</td></tr>';
   const badge = opts.check
     ? '<tr><td align="center" style="padding:28px 26px 4px"><img src="cid:check" width="64" height="64" alt="✓" style="display:block;border:0"></td></tr>' +
       '<tr><td align="center" dir="rtl" style="font-family:' + FONT_ + ';padding:8px 26px 0;font-size:24px;font-weight:700;color:#3a1464">تم تسجيل حضورك بنجاح</td></tr>' +

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>منصة تسجيل حضور وإدارة الفعاليات | Event Attendance &amp; Management — v5.4</title>
+<title>منصة تسجيل حضور وإدارة الفعاليات | Event Attendance &amp; Management — v5.5</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <?!= include('Styles') ?>
@@ -148,7 +148,7 @@
     </div>
     <div class="actions" style="align-items:center">
       <span id="demoChip" class="chip demo hidden" title="No API URL configured — data is stored in this browser only">وضع تجريبي · Demo</span>
-      <span class="ver en">v5.4</span>
+      <span class="ver en">v5.5</span>
       <span id="authBox" class="actions" style="align-items:center"></span>
       <a class="btn secondary sm" href="#" data-page="dashboard"><i data-lucide="layout-dashboard"></i> لوحة المؤشرات</a>
       <a class="btn secondary sm hidden" id="btnSheet" target="_blank" rel="noopener" title="Google Sheet"><i data-lucide="sheet"></i> قاعدة البيانات</a>
@@ -306,7 +306,7 @@
         <div class="print-head">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <img data-logo="sru" alt="">
-            <div style="text-align:center"><b>تقرير الحضور · Attendance Report</b><div class="small muted">v5.4</div></div>
+            <div style="text-align:center"><b>تقرير الحضور · Attendance Report</b><div class="small muted">v5.5</div></div>
             <img data-logo="ictd" alt="">
           </div>
         </div>
@@ -465,7 +465,7 @@
 
 <footer class="sru-footer sru-tech-bg-dark no-print"><div class="in">
   <div class="sru-support"><b>For Support:</b> Dial <span class="star">*</span> <span class="or">or</span> Send email to: <a href="mailto:servicedesk@sr.edu.sa">servicedesk@sr.edu.sa</a></div>
-  <span class="sru-foot-ver">منصة تسجيل حضور وإدارة الفعاليات <span class="v">v5.4</span></span>
+  <span class="sru-foot-ver">منصة تسجيل حضور وإدارة الفعاليات <span class="v">v5.5</span></span>
   <a class="sru-itoc" id="itocLink" href="https://ictsru.github.io/ITOC/#forms" target="_blank" rel="noopener"><img data-logo="itoc" alt="ITOC — IT Operations Center"></a>
 </div></footer>
 
@@ -544,7 +544,7 @@
       $('btnSendFb').disabled = !pending;
     } catch (e) {
       $('fbKpis').innerHTML = '';
-      $('fbInfo').innerHTML = esc(e.message) + (/Unknown action/i.test(e.message) ? ' — حدّث ملفات Apps Script إلى v5.4 وانشر نسخة جديدة.' : '');
+      $('fbInfo').innerHTML = esc(e.message) + (/Unknown action/i.test(e.message) ? ' — حدّث ملفات Apps Script إلى v5.5 وانشر نسخة جديدة.' : '');
     }
   }
   $('fbTestTo').value = EA.store('ea_test_email') || EA.cfg.TEST_EMAIL || '';
@@ -595,7 +595,7 @@
     const older = !have || (parseFloat(have) < parseFloat(want));
     $('verWarn').classList.toggle('hidden', !older || EA.isDemo());
     if (older && !EA.isDemo()) $('verWarn').innerHTML =
-      '<b>تنبيه: كود Apps Script على الخادم أقدم من صفحات المنصة</b> (الخادم: <span class="en">' + esc(have ? 'v' + have : 'قبل v5.4') + '</span> — الصفحات: <span class="en">v' + esc(want) + '</span>). ' +
+      '<b>تنبيه: كود Apps Script على الخادم أقدم من صفحات المنصة</b> (الخادم: <span class="en">' + esc(have ? 'v' + have : 'قبل v5.5') + '</span> — الصفحات: <span class="en">v' + esc(want) + '</span>). ' +
       'بعض الميزات الجديدة لن تُحفظ حتى تحدّث الخادم: استبدل ملفات <span class="en">Code.gs / Feedback.gs / EmailAssets.gs</span> في محرر Apps Script، ثم <span class="en">Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy</span>.';
   }
 
@@ -749,11 +749,11 @@
       if (data.agenda.length && saved && !(saved.agenda || []).length)
         toast('⚠️ حُفظت الفعالية لكن البرنامج لم يُحفظ — حدّث Code.gs على الخادم (انظر التنبيه أعلى الصفحة)');
       else if (saved && (data.qrStep || 0) !== (saved.dynamicQr ? (saved.qrStep || 0) : 0))
-        toast('⚠️ لم تُحفظ مدة تجدد رمز QR — حدّث Code.gs إلى v5.4 وانشر نسخة جديدة');
+        toast('⚠️ لم تُحفظ مدة تجدد رمز QR — حدّث Code.gs إلى v5.5 وانشر نسخة جديدة');
       else if (saved && String(saved.autoCloseMin == null ? '' : saved.autoCloseMin) !== String(data.autoCloseMin))
-        toast('⚠️ لم يُحفظ الإغلاق التلقائي — حدّث Code.gs إلى v5.4 وانشر نسخة جديدة');
+        toast('⚠️ لم يُحفظ الإغلاق التلقائي — حدّث Code.gs إلى v5.5 وانشر نسخة جديدة');
       else if (saved && data.sponsor && saved.sponsor !== data.sponsor)
-        toast('⚠️ لم يُحفظ راعي الفعالية — حدّث Code.gs إلى v5.4 وانشر نسخة جديدة');
+        toast('⚠️ لم يُحفظ راعي الفعالية — حدّث Code.gs إلى v5.5 وانشر نسخة جديدة');
     } catch (e) { msg('formMsg', 'err', e.message); }
     busy(b, false);
   };
@@ -1087,7 +1087,7 @@
       '<div class="qr"><img src="' + qrDataUrl() + '"></div><div class="cta">امسح الرمز لتسجيل حضورك</div><div class="en">Scan to register your attendance</div>' +
       ((e.agenda || []).length ? '<table class="ag"><tr><th>الوقت</th><th>البرنامج</th><th>المقدّم</th></tr>' + e.agenda.slice(0, 10).map(a =>
         '<tr><td>' + agTime(a) + '</td><td><b>' + esc(a.title) + '</b></td><td>' + esc(a.speaker || '') + '</td></tr>').join('') + '</table>' : '') +
-      '<div class="f">الإدارة التنفيذية للاتصالات وتقنية المعلومات — ' + esc(e.id) + ' · v5.4</div>' +
+      '<div class="f">الإدارة التنفيذية للاتصالات وتقنية المعلومات — ' + esc(e.id) + ' · v5.5</div>' +
       '<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>');
     w.document.close();
   };
@@ -1132,7 +1132,7 @@
         (a.thankYou === 'Yes' ? '<span class="chip open">✓</span>' : '<span class="chip closed">' + esc(a.thankYou || '—') + '</span>') + '</td></tr>').join('')
         : '<tr><td colspan="5" class="empty">لا يوجد حضور مسجل بعد · No check-ins yet</td></tr>') +
       '</tbody></table></div>' +
-      '<p class="small muted" style="margin-top:10px">تاريخ إصدار التقرير: ' + esc(new Date().toLocaleString('ar-SA-u-ca-gregory-nu-latn', { dateStyle: 'medium', timeStyle: 'short' })) + ' · v5.4</p>';
+      '<p class="small muted" style="margin-top:10px">تاريخ إصدار التقرير: ' + esc(new Date().toLocaleString('ar-SA-u-ca-gregory-nu-latn', { dateStyle: 'medium', timeStyle: 'short' })) + ' · v5.5</p>';
   }
 
   $('btnCsv').onclick = () => {

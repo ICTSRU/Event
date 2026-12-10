@@ -1,7 +1,7 @@
 /**
  * SRU ICTD — Event Attendance & Management Platform
  * Backend: Google Apps Script Web App + Google Sheets + MailApp
- * Version: 5.4
+ * Version: 5.5
  *
  * Sheets created by setup():
  *   Events      — one row per event
@@ -13,10 +13,10 @@
  *                            getAttendance, sendBulk, quota
  */
 
-const APP_VERSION = '5.4';
+const APP_VERSION = '5.5';
 // Filled in automatically by the GitHub release workflow (.github/scripts/bump-version.js) — v5.4
-const RELEASE_SHA = '3a22d84d4796';
-const RELEASE_NOTE = 'Create deploy.yml';
+const RELEASE_SHA = '9e82faf0ac94';
+const RELEASE_NOTE = 'Add files via upload';
 const SH_EVENTS = 'Events';
 const SH_ATT = 'Attendance';
 const SH_LOG = 'MailLog';

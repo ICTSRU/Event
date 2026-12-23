@@ -1,6 +1,6 @@
 # Changelog — SRU Event Attendance & Management Platform
 
-## Unreleased
+## v5.6 — 2026-12-23 (commit a61e1de)
 - **Help menu (زر «مساعدة»)** in the admin console and the dashboard header:
   - **فيديو شرح المنصة** — a 1½-minute guide video (Arabic captions, no sound) covering: creating an event, the QR code and screen mode, visitor check-in from a phone, the attendance report, e-mailing attendees, the evaluation request, the PDF report, the dashboard drill-downs, and the help menu. Stored at `assets/help/platform-guide.mp4` (poster `platform-guide.jpg`) on GitHub Pages; can also be opened in a new tab.
   - **الخطوات السريعة** — seven short steps from creating an event to the dashboard, with a link to the video.

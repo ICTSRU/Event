@@ -89,10 +89,76 @@ window.SRU_ORG_NAME = function (v) { v = String(v || '').trim(); return window.S
       (USER.role === 'admin'
         ? '<button type="button" class="btn secondary sm" id="eaBtnUsers"><i data-lucide="users"></i> المستخدمون</button>' +
           '<button type="button" class="btn secondary sm" id="eaBtnSet" title="الإعدادات"><i data-lucide="settings"></i></button>'
-        : '');
+        : '') +
+      '<span class="ea-help-wrap"><button type="button" class="btn secondary sm" id="eaBtnHelp" aria-haspopup="true" aria-expanded="false"><i data-lucide="circle-help"></i> مساعدة</button></span>';
     if ($('eaBtnUsers')) $('eaBtnUsers').onclick = manageUsers;
     if ($('eaBtnSet')) $('eaBtnSet').onclick = settings;
+    if ($('eaBtnHelp')) $('eaBtnHelp').onclick = ev => { ev.stopPropagation(); toggleHelp(); };
     icons();
+  }
+
+  /* ---------------- help menu (v5.6): video guide · quick steps · support ---------------- */
+  const HELP_BASE = 'https://ictsru.github.io/Event/';
+  function helpUrl(file) {
+    try { return new URL('assets/help/' + file, /^https:\/\//.test(cfg.PUBLIC_URL || '') ? cfg.PUBLIC_URL : HELP_BASE).href; }
+    catch (e) { return HELP_BASE + 'assets/help/' + file; }
+  }
+  function toggleHelp(force) {
+    const btn = $('eaBtnHelp'); if (!btn) return;
+    let m = $('eaHelpMenu');
+    const open = force !== undefined ? force : !(m && !m.classList.contains('hidden'));
+    if (!m) {
+      m = document.createElement('div'); m.id = 'eaHelpMenu'; m.className = 'ea-help-menu hidden'; m.setAttribute('role', 'menu');
+      m.innerHTML =
+        '<button type="button" role="menuitem" data-help="video"><i data-lucide="circle-play"></i><span><b>فيديو شرح المنصة</b><small>كيف تستخدم المنصة خطوة بخطوة · دقيقتان تقريبًا</small></span></button>' +
+        '<button type="button" role="menuitem" data-help="steps"><i data-lucide="list-checks"></i><span><b>الخطوات السريعة</b><small>من إنشاء الفعالية حتى التقرير</small></span></button>' +
+        '<a role="menuitem" href="mailto:servicedesk@sr.edu.sa?subject=' + encodeURIComponent('منصة الفعاليات — طلب مساعدة') + '"><i data-lucide="life-buoy"></i><span><b>الدعم الفني</b><small dir="ltr">servicedesk@sr.edu.sa</small></span></a>';
+      document.body.appendChild(m);   // outside the header band (it clips overflow)
+      m.addEventListener('click', ev => {
+        const b = ev.target.closest('[data-help]'); if (!b) return;
+        toggleHelp(false);
+        if (b.dataset.help === 'video') helpVideo(); else helpSteps();
+      });
+      document.addEventListener('click', ev => { if (!ev.target.closest('.ea-help-wrap') && !ev.target.closest('#eaHelpMenu')) toggleHelp(false); });
+      document.addEventListener('keydown', ev => { if (ev.key === 'Escape') toggleHelp(false); });
+      window.addEventListener('resize', () => toggleHelp(false));
+      window.addEventListener('scroll', () => toggleHelp(false), { passive: true });
+      icons();
+    }
+    if (open) {   // place under the button, kept inside the window
+      const r = btn.getBoundingClientRect(), w = Math.min(310, innerWidth - 16);
+      m.style.width = w + 'px';
+      m.style.top = (r.bottom + 8) + 'px';
+      m.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + 'px';
+    }
+    m.classList.toggle('hidden', !open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function helpVideo() {
+    const src = helpUrl('platform-guide.mp4');
+    openModal('<i data-lucide="circle-play"></i> فيديو شرح المنصة <span class="en muted small">Video guide</span>',
+      '<video id="eaHelpVid" controls autoplay playsinline preload="metadata" poster="' + esc(helpUrl('platform-guide.jpg')) + '" style="width:100%;border-radius:8px;background:#1b0b33;display:block" src="' + esc(src) + '"></video>' +
+      '<div class="small muted" style="margin-top:8px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap">' +
+      '<span>الفيديو بلا صوت، وفيه شرح مكتوب لكل خطوة.</span>' +
+      '<a href="' + esc(src) + '" target="_blank" rel="noopener">فتح في نافذة جديدة ↗</a></div>');
+    const card = document.querySelector('#eaModal .ea-modal-card'); if (card) card.style.maxWidth = '980px';
+    const x = $('eaModalX'); const stop = () => { const v = $('eaHelpVid'); if (v) v.pause(); if (card) card.style.maxWidth = ''; x.removeEventListener('click', stop); };
+    x.addEventListener('click', stop);
+  }
+  function helpSteps() {
+    const st = [
+      ['plus', 'أنشئ الفعالية', 'اضغط «فعالية جديدة»، واكتب الاسم والمكان، واختر الجهة المنظمة والتاريخ والوقت، ثم «حفظ وإنشاء رمز QR».'],
+      ['qr-code', 'اعرض رمز QR', 'من تبويب «رمز QR»: اعرضه على الشاشة، أو نزّله، أو اطبع ملصقًا. الرمز المتغيّر (30/60/120 ثانية) يمنع التسجيل عن بُعد.'],
+      ['smartphone', 'الحضور يسجّلون', 'يمسح الحاضر الرمز بجواله ويكتب اسمه وبريده، ويصله بريد شكر تلقائيًا.'],
+      ['clipboard-list', 'تابع الحضور', '«تقرير الحضور» يعرض الأسماء لحظيًا مع التصدير إلى Excel أو الطباعة.'],
+      ['mail', 'راسل وقيّم', 'من «مراسلة الحضور» و«تقييم الفعالية» أرسل رسالة للحضور أو طلب تقييم بنقرة واحدة.'],
+      ['file-text', 'أرسل تقرير PDF', 'من «تقرير PDF» عاين التقرير ونزّله أو أرسله بالبريد للمسؤول أو الراعي.'],
+      ['layout-dashboard', 'راقب المؤشرات', '«لوحة المؤشرات» تلخّص كل الفعاليات؛ اضغط أي بطاقة لعرض تفاصيلها.']
+    ];
+    openModal('<i data-lucide="list-checks"></i> الخطوات السريعة <span class="en muted small">Quick start</span>',
+      '<ol class="ea-steps">' + st.map(s => '<li><i data-lucide="' + s[0] + '"></i><div><b>' + s[1] + '</b><div class="small muted">' + s[2] + '</div></div></li>').join('') + '</ol>' +
+      '<div style="margin-top:12px"><button type="button" class="btn sm" id="eaStepsVid"><i data-lucide="circle-play"></i> شاهد الفيديو</button></div>');
+    $('eaStepsVid').onclick = helpVideo;
   }
 
   /* ---------------- users = AllowedUsers sheet (admins) ---------------- */
@@ -174,6 +240,7 @@ window.SRU_ORG_NAME = function (v) { v = String(v || '').trim(); return window.S
   window.EA = {
     call: call, cfg: cfg, store: store, isDemo: () => false, apiUrl: () => '', cleanUrl: x => x, token: () => '',
     pageUrl: pageUrl, logos: logos, modal: openModal,   // modal: v5.3
+    help: { open: toggleHelp, video: helpVideo, steps: helpSteps },   // v5.6
     auth: {
       require: cb => { renderBox(); cb(USER); },
       user: () => USER,

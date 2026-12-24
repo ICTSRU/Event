@@ -1,6 +1,6 @@
 # Changelog — SRU Event Attendance & Management Platform
 
-## Unreleased
+## v5.7 — 2026-12-24 (commit bdbcc70)
 - **Auto sign-in from the browser (الدخول التلقائي)** — on by default:
   - After the first sign-in, opening the platform link (https://ictsru.github.io/Event/) goes straight to the platform without the sign-in screen; Google signs the user in silently while the browser keeps its SRU Google session.
   - The choice is per browser («الدخول التلقائي من هذا المتصفح في المرات القادمة»). The old «تخطَّ هذه الشاشة» choice carries over.

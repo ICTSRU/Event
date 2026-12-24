@@ -23,14 +23,35 @@
   /* ▲▲▲ CONFIG ▲▲▲ */
   var WEB_APP_URL = CONFIG.WEB_APP_URL;
 
-  /* "Skip this screen next time" — per-browser preference; open with #login to show this screen again */
+  /* Auto sign-in (v5.7) — per-browser choice, ON by default.
+     After the first sign-in this browser goes straight to the platform; Google signs the user in
+     silently while the browser keeps its SRU Google session.
+     #login  → show this screen once (the choice is kept)
+     #noauto → turn auto sign-in OFF for this browser and show this screen
+     ?page=dashboard is passed through to the platform. */
+  var AUTO_KEY = CONFIG.KEY + "_autologin";
+  function target() {
+    var m = /[?&]page=([a-z]+)/i.exec(location.search);
+    return WEB_APP_URL + (m ? "?page=" + encodeURIComponent(m[1]) : "");
+  }
   (function () {
     try {
-      if (location.hash !== "#login" && localStorage.getItem(CONFIG.KEY + "_skip_intro") === "1" && /^https:\/\/script\.google\.com\//.test(WEB_APP_URL)) location.replace(WEB_APP_URL);
+      if (localStorage.getItem(CONFIG.KEY + "_skip_intro") === "1") {          // migrate the old "skip this screen" choice
+        localStorage.setItem(AUTO_KEY, "1"); localStorage.removeItem(CONFIG.KEY + "_skip_intro");
+      }
+      if (location.hash === "#noauto") { localStorage.setItem(AUTO_KEY, "0"); return; }
+      if (location.hash === "#login") return;
+      if (localStorage.getItem(AUTO_KEY) === "1" && /^https:\/\/script\.google\.com\//.test(WEB_APP_URL)) {
+        document.documentElement.className += " auto-go";
+        location.replace(target());
+      }
     } catch (e) {}
   })();
 </script>
 <style>
+.auto-go body{visibility:hidden}
+.auto-note{margin:6px 0 0;font-size:.8rem;color:var(--muted);line-height:1.7}
+.auto-off{margin:0 0 12px;padding:8px 12px;border-radius:4px;background:#fff4e0;color:#7a4b00;font-size:.88rem}
 :root{
   --purple:#501e8c; --purple-dark:#3a1464; --purple-light:#f0ebf8;
   --blue:#0a6eaa; --teal:#0a8a96; --bg:#f7f5fb; --ink:#241436; --muted:#6b5a80;
@@ -182,7 +203,8 @@ body>.sru-footer{flex:none}
       <li><span class="n">3</span><span>تُفتح المنصة مباشرة بعد التحقق.</span></li>
     </ol>
 
-    <label class="skip"><input type="checkbox" id="skip"> تخطَّ هذه الشاشة في المرات القادمة</label>
+    <label class="skip"><input type="checkbox" id="skip"> الدخول التلقائي من هذا المتصفح في المرات القادمة</label>
+    <p class="auto-note" id="autoNote">تُفتح المنصة مباشرة دون هذه الشاشة ما دام المتصفح مسجّلًا في Google بحساب الجامعة. لإيقافه لاحقًا: <b>مساعدة ▸ الدخول التلقائي</b> داخل المنصة.</p>
 
     <div class="en">Sign in with your Sulaiman Al Rajhi University Google account (@sr.edu.sa).<br>Your password is entered on Google's page only.</div>
   </div>
@@ -199,17 +221,22 @@ body>.sru-footer{flex:none}
   if (!/^https:\/\/script\.google\.com\//.test(WEB_APP_URL)) {
     go.removeAttribute("href"); go.style.opacity = ".6"; go.style.cursor = "not-allowed";
     go.insertAdjacentHTML("afterend", '<p style="color:#b3261e;font-size:.85rem;margin:8px 0 0">لم يُضبط رابط المنصة بعد — ضع رابط النشر الآمن في CONFIG.WEB_APP_URL داخل index.html.</p>');
-  } else go.href = WEB_APP_URL;
+  } else go.href = target();
   document.title = CONFIG.TITLE + " | SRU";
   document.getElementById("appTitle").textContent = CONFIG.TITLE;
   document.getElementById("appSub").textContent = CONFIG.SUBTITLE;
   document.getElementById("appLogo").src = CONFIG.LOGO;
   document.getElementById("appVer").textContent = "v" + CONFIG.VERSION;
-  var SKIP_KEY = CONFIG.KEY + "_skip_intro";
-  try { skip.checked = localStorage.getItem(SKIP_KEY) === "1"; } catch (e) {}
-  skip.addEventListener("change", function () {
-    try { skip.checked ? localStorage.setItem(SKIP_KEY, "1") : localStorage.removeItem(SKIP_KEY); } catch (e) {}
-  });
+  /* auto sign-in checkbox: ON unless this browser turned it off (v5.7) */
+  function saveAuto() { try { localStorage.setItem(AUTO_KEY, skip.checked ? "1" : "0"); } catch (e) {} }
+  try { skip.checked = localStorage.getItem(AUTO_KEY) !== "0"; } catch (e) { skip.checked = false; }
+  skip.addEventListener("change", saveAuto);
+  go.addEventListener("click", saveAuto);
+  if (location.hash === "#noauto") {
+    go.insertAdjacentHTML("beforebegin", '<p class="auto-off">تم إيقاف الدخول التلقائي في هذا المتصفح. يمكنك تفعيله مرة أخرى من الخيار أسفل الزر.</p>');
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+  window.addEventListener("hashchange", function () { if (/^#(noauto|login)$/.test(location.hash)) location.reload(); });
 </script>
 </body>
 </html>

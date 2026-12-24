@@ -112,6 +112,7 @@ window.SRU_ORG_NAME = function (v) { v = String(v || '').trim(); return window.S
       m.innerHTML =
         '<button type="button" role="menuitem" data-help="video"><i data-lucide="circle-play"></i><span><b>فيديو شرح المنصة</b><small>كيف تستخدم المنصة خطوة بخطوة · دقيقتان تقريبًا</small></span></button>' +
         '<button type="button" role="menuitem" data-help="steps"><i data-lucide="list-checks"></i><span><b>الخطوات السريعة</b><small>من إنشاء الفعالية حتى التقرير</small></span></button>' +
+        '<a role="menuitem" target="_top" href="' + esc(HELP_BASE) + '#login"><i data-lucide="log-in"></i><span><b>الدخول التلقائي</b><small>تفعيله أو إيقافه في هذا المتصفح</small></span></a>' +
         '<a role="menuitem" href="mailto:servicedesk@sr.edu.sa?subject=' + encodeURIComponent('منصة الفعاليات — طلب مساعدة') + '"><i data-lucide="life-buoy"></i><span><b>الدعم الفني</b><small dir="ltr">servicedesk@sr.edu.sa</small></span></a>';
       document.body.appendChild(m);   // outside the header band (it clips overflow)
       m.addEventListener('click', ev => {

@@ -1,5 +1,13 @@
 # Changelog — SRU Event Attendance & Management Platform
 
+## Unreleased
+- **Auto sign-in from the browser (الدخول التلقائي)** — on by default:
+  - After the first sign-in, opening the platform link (https://ictsru.github.io/Event/) goes straight to the platform without the sign-in screen; Google signs the user in silently while the browser keeps its SRU Google session.
+  - The choice is per browser («الدخول التلقائي من هذا المتصفح في المرات القادمة»). The old «تخطَّ هذه الشاشة» choice carries over.
+  - Turn it on or off from inside the platform: **مساعدة ▸ الدخول التلقائي**; or open the link with `#noauto` (turn off) or `#login` (show the screen once).
+  - Deep link: `?page=dashboard` opens the dashboard directly.
+  - The «not authorised» page now has **تبديل حساب Google** and **شاشة الدخول (وإيقاف الدخول التلقائي)**, so a wrong account never loops.
+
 ## v5.6 — 2026-12-23 (commit a61e1de)
 - **Help menu (زر «مساعدة»)** in the admin console and the dashboard header:
   - **فيديو شرح المنصة** — a 1½-minute guide video (Arabic captions, no sound) covering: creating an event, the QR code and screen mode, visitor check-in from a phone, the attendance report, e-mailing attendees, the evaluation request, the PDF report, the dashboard drill-downs, and the help menu. Stored at `assets/help/platform-guide.mp4` (poster `platform-guide.jpg`) on GitHub Pages; can also be opened in a new tab.

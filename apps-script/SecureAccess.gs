@@ -85,6 +85,8 @@ function securePage_(page) {
     d.appName = APP_NAME; d.appNameEn = APP_NAME_EN;
     d.userEmail = email || '';
     d.reason = status;
+    d.platformUrl = platformUrl_();
+    d.loginUrl = publicPagesUrl_() || 'https://ictsru.github.io/Event/';   // v5.7: way out when auto sign-in used the wrong account
     return d.evaluate().setTitle(APP_NAME + ' | غير مصرح')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1');
   }
